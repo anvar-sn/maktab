@@ -5,8 +5,7 @@
   "main": "server/server.js",
   "scripts": {
     "start": "node server/server.js",
-    "start:local": "cd server && node local-runner.js",
-    "build": "echo 'Build complete'"
+    "start:local": "cd server && node local-runner.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
