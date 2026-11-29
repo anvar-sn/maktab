@@ -1,0 +1,32 @@
+# Dependencies
+node_modules/
+*/node_modules/
+
+# Local databases & persistent storage
+pgdata/
+*/pgdata/
+*.sqlite
+*.sqlite3
+data.json
+data.json.tmp
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+*/.env
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# OS / Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Vercel output
+.vercel/

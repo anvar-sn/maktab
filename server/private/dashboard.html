@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="uz" data-theme="dark" data-accent="cyan">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Maktab Qo'ng'irog'i — Boshqaruv Paneli</title>
+<link rel="icon" type="image/png" href="/images/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Orbitron:wght@600;700;800&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+<link rel="stylesheet" href="/css/style.css">
+<script>
+  (function() {
+    const saved = localStorage.getItem('bell_theme') || 'dark';
+    document.documentElement.setAttribute('data-theme', saved);
+    const acc = localStorage.getItem('accentTheme') || 'cyan';
+    document.documentElement.setAttribute('data-accent', acc);
+  })();
+</script>
+</head>
+<body>
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-top-row">
+      <div class="brand" id="sidebarBrandBtn" role="button" tabindex="0" title="Bosh bo'limga (Jadval) o'tish">
+        <div class="brand-emblem" id="sidebarBrandLogo">
+          <img src="/images/logo.png" alt="Logo">
+        </div>
+        <div class="brand-meta">
+          <span class="brand-title" id="sidebarSchoolName">SMART BELL</span>
+          <span class="brand-sub" id="sidebarBrandSub">MAKTAB QO'NG'IROG'I</span>
+        </div>
+      </div>
+
+      <!-- Faqat mobil ekranda ko'rinadi -->
+      <div class="mobile-user-row">
+        <button class="logout-btn mobile-logout-btn" type="button" onclick="document.getElementById('logoutBtn').click()" title="Chiqish">
+          <i class="fa-solid fa-right-from-bracket"></i> Chiqish
+        </button>
+      </div>
+    </div>
+
+    <nav>
+      <div class="nav-section-label">Boshqaruv</div>
+      <a data-tab="schedule" class="active">
+        <i class="fa-regular fa-calendar-days"></i>
+        <span>Jadval</span>
+      </a>
+      <a data-tab="holidays">
+        <i class="fa-regular fa-calendar-xmark"></i>
+        <span>Bayramlar</span>
+      </a>
+      <a data-tab="device">
+        <i class="fa-solid fa-microchip"></i>
+        <span>Qurilma</span>
+        <span class="device-dot" id="deviceDot" title="ESP32 holati"></span>
+      </a>
+      <a data-tab="account">
+        <i class="fa-regular fa-user"></i>
+        <span>Hisob & Bot</span>
+      </a>
+
+      <div class="nav-section-label admin-only">Administrator</div>
+      <a data-tab="users" class="admin-only">
+        <i class="fa-solid fa-school"></i>
+        <span>Maktablar</span>
+      </a>
+      <a data-tab="cms" class="admin-only">
+        <i class="fa-solid fa-sliders"></i>
+        <span>Sayt sozlamalari</span>
+      </a>
+      <a data-tab="log" class="admin-only">
+        <i class="fa-solid fa-clock-rotate-left"></i>
+        <span>Tarix</span>
+      </a>
+    </nav>
+
+    <div class="spacer"></div>
+
+    <div class="user-box">
+      <b id="userLabel">—</b>
+      <span id="userRoleLabel">—</span>
+      <button class="logout-btn" id="logoutBtn" type="button">
+        <i class="fa-solid fa-right-from-bracket"></i>
+        <span>Chiqish</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <!-- CMS Announcement Bar -->
+    <div class="cms-announcement-bar" id="cmsAnnouncementBar">
+      <i class="fa-solid fa-bullhorn" style="color:var(--primary);"></i>
+      <span id="cmsAnnouncementText"></span>
+    </div>
+
+    <!-- HEADER -->
+    <header class="page-header">
+      <div class="page-header-left">
+        <h1 id="pageTitle">Qo'ng'iroq jadvali</h1>
+        <div class="page-header-sub" id="pageSub">Haftalik qo'ng'iroq jadvali va masofaviy boshqaruv</div>
+      </div>
+
+      <div class="header-right">
+        <div class="header-device-badge" id="headerDeviceBadge" title="ESP32 Qurilma holati">
+          <span class="device-dot" id="headerDeviceDot" style="margin-left:0;"></span>
+          <span id="headerDeviceText">ESP32...</span>
+        </div>
+
+        <button class="theme-toggle-btn" id="themeToggleBtn" title="Tungi / Kunduzgi rejim" type="button">
+          <i class="fa-solid fa-sun" id="themeIconSun" style="color:#f59e0b; display:none;"></i>
+          <i class="fa-solid fa-moon" id="themeIconMoon"></i>
+        </button>
+
+        <button class="mute-switch" id="muteSwitch" type="button">
+          <i class="fa-solid fa-bell" id="muteIcon"></i>
+          <span id="muteLabel">Qo'ng'iroq faol</span>
+        </button>
+
+        <div class="clock-box">
+          <div id="clockTime">--:--:--</div>
+          <div class="day-label" id="clockDay">—</div>
+        </div>
+      </div>
+    </header>
+
+    <div class="mute-banner" id="muteBanner">
+      <i class="fa-solid fa-bell-slash" style="color:var(--danger);"></i>
+      <span>Avtomatik qo'ng'iroq hozir <b>o'chirilgan (jim rejim)</b>. Qayta yoqish uchun yuqoridagi tugmani bosing.</span>
+    </div>
+
+    <!-- ===================== 1. SCHEDULE TAB ===================== -->
+    <div id="tab-schedule">
+      <div class="admin-only admin-school-bar">
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <label for="adminScheduleUserSelect"><i class="fa-solid fa-school"></i> Tahrirlanayotgan maktab:</label>
+          <select id="adminScheduleUserSelect"></select>
+        </div>
+        <span style="font-size:12px; color:var(--text-muted);">Admin istalgan maktab jadvalini tahrirlashi mumkin</span>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2><i class="fa-regular fa-calendar-days"></i> Haftalik jadval</h2>
+            <p class="hint">Har kunga kerakli qo'ng'iroq vaqtlarini kiriting va saqlang.</p>
+          </div>
+          <span class="dirty-badge" id="dirtyBadge"><i class="fa-solid fa-circle" style="font-size:7px;"></i> Saqlanmagan o'zgarish</span>
+        </div>
+
+        <div class="tabs" id="dayTabs"></div>
+
+        <div class="template-box">
+          <div class="template-left">
+            <button class="btn btn-ghost btn-sm" id="tpl1SmenaBtn" type="button"><i class="fa-regular fa-sun"></i> 1-Smena</button>
+            <button class="btn btn-ghost btn-sm" id="tpl2SmenaBtn" type="button"><i class="fa-regular fa-moon"></i> 2-Smena</button>
+            <button class="btn btn-ghost btn-sm" id="tplShortDayBtn" type="button"><i class="fa-solid fa-stopwatch"></i> Qisqa (35m)</button>
+            <span id="customTemplatesContainer"></span>
+          </div>
+          <div class="template-right">
+            <button class="btn btn-ghost btn-sm" id="saveAsTemplateBtn" type="button"><i class="fa-regular fa-bookmark"></i> Shablon qilish</button>
+            <button class="btn btn-danger btn-sm" id="tplClearDayBtn" type="button"><i class="fa-regular fa-trash-can"></i> Tozalash</button>
+          </div>
+        </div>
+
+        <div id="dayList"></div>
+
+        <div class="list-empty" id="dayEmpty" style="display:none;">
+          <i class="fa-regular fa-bell-slash"></i>
+          <p>Bu kun uchun qo'ng'iroq vaqtlari kiritilmagan</p>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn btn-ghost" id="addRowBtn" type="button">
+            <i class="fa-solid fa-plus"></i> Vaqt qo'shish
+          </button>
+          <button class="btn btn-primary" id="saveDayBtn" type="button">
+            <i class="fa-solid fa-floppy-disk"></i> Saqlash
+          </button>
+        </div>
+      </div>
+
+      <!-- FAVQULODDA VA TEZKOR QO'NG'IROQ -->
+      <div class="card emergency-card">
+        <div class="card-header">
+          <div>
+            <h2><i class="fa-solid fa-triangle-exclamation"></i> Favqulodda & Tezkor qo'ng'iroq</h2>
+            <p class="hint">Masofaviy sinov, tadbir yoki favqulodda vaziyat uchun real-time signal yuborish.</p>
+          </div>
+        </div>
+
+        <div class="emergency-grid">
+          <button class="btn btn-ghost" id="manualRing5Btn" type="button">
+            <i class="fa-solid fa-bell"></i> Sinov (5s)
+          </button>
+          <button class="btn btn-ghost" id="manualRingPulseBtn" type="button">
+            <i class="fa-solid fa-wave-square"></i> Uzib-uzib (3x)
+          </button>
+          <button class="btn btn-emergency-trevoga" id="emergencyRingBtn" type="button">
+            <i class="fa-solid fa-radiation"></i> Trevoga (30s)
+          </button>
+          <button class="btn btn-danger" id="stopRingBtn" type="button">
+            <i class="fa-solid fa-stop"></i> To'xtatish
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================== 2. HOLIDAYS TAB ===================== -->
+    <div id="tab-holidays" style="display:none">
+      <div class="admin-only admin-school-bar">
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <label for="adminHolidayUserSelect"><i class="fa-solid fa-school"></i> Maktab taqvimi:</label>
+          <select id="adminHolidayUserSelect"></select>
+        </div>
+        <span style="font-size:12px; color:var(--text-muted);">Tanlangan maktab uchun dam olish va bayram kunlari</span>
+      </div>
+
+      <div class="card">
+        <h2><i class="fa-regular fa-calendar-xmark"></i> Bayramlar va Ta'tillar taqvimi</h2>
+        <p class="hint">Belgilangan sanalarda avtomatik qo'ng'iroq chalinmaydi.</p>
+
+        <div class="holiday-form-grid" style="margin-bottom:20px;">
+          <div class="field-group">
+            <label for="holidayDateInput">Sana</label>
+            <input type="date" id="holidayDateInput">
+          </div>
+          <div class="field-group">
+            <label for="holidayNameInput">Bayram / Ta'til nomi</label>
+            <input type="text" id="holidayNameInput" placeholder="Masalan: Navro'z bayrami">
+          </div>
+          <button class="btn btn-primary" id="addHolidayBtn" type="button" style="height:42px;">
+            <i class="fa-solid fa-plus"></i> Qo'shish
+          </button>
+        </div>
+
+        <div style="margin-bottom:20px;">
+          <label style="font-size:12px; color:var(--text-muted); display:block; margin-bottom:9px; font-weight:600;">O'zbekiston rasmiy bayramlarini tezkor qo'shish:</label>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;" id="quickHolidays">
+            <button class="btn btn-ghost btn-sm" type="button" data-date="01-01" data-name="Yangi yil"><i class="fa-regular fa-calendar"></i> 1-yanvar</button>
+            <button class="btn btn-ghost btn-sm" type="button" data-date="03-08" data-name="Xotin-qizlar kuni"><i class="fa-regular fa-calendar"></i> 8-mart</button>
+            <button class="btn btn-ghost btn-sm" type="button" data-date="03-21" data-name="Navro'z bayrami"><i class="fa-regular fa-calendar"></i> 21-mart</button>
+            <button class="btn btn-ghost btn-sm" type="button" data-date="05-09" data-name="Xotira va qadrlash kuni"><i class="fa-regular fa-calendar"></i> 9-may</button>
+            <button class="btn btn-ghost btn-sm" type="button" data-date="09-01" data-name="Mustaqillik kuni"><i class="fa-regular fa-calendar"></i> 1-sentyabr</button>
+            <button class="btn btn-ghost btn-sm" type="button" data-date="10-01" data-name="O'qituvchilar va murabbiylar kuni"><i class="fa-regular fa-calendar"></i> 1-oktyabr</button>
+            <button class="btn btn-ghost btn-sm" type="button" data-date="12-08" data-name="Konstitutsiya kuni"><i class="fa-regular fa-calendar"></i> 8-dekabr</button>
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="log-table" id="holidaysTable">
+            <thead><tr><th>Sana</th><th>Nomi</th><th style="width:110px; text-align:right;">Amal</th></tr></thead>
+            <tbody id="holidaysList"></tbody>
+          </table>
+        </div>
+        <div class="list-empty" id="holidaysEmpty" style="display:none; margin-top:14px;">
+          <i class="fa-regular fa-calendar"></i>
+          <p>Hozircha bayram yoki ta'til kunlari kiritilmagan</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================== 3. DEVICE TAB ===================== -->
+    <div id="tab-device" style="display:none">
+      <div class="admin-only admin-school-bar">
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <label for="adminDeviceUserSelect"><i class="fa-solid fa-school"></i> Qurilmasi tekshirilayotgan maktab:</label>
+          <select id="adminDeviceUserSelect"></select>
+        </div>
+        <span style="font-size:12px; color:var(--text-muted);">Tanlangan maktab ESP32 kaliti, holati va dasturi</span>
+      </div>
+
+      <div class="card">
+        <h2><i class="fa-solid fa-key"></i> ESP32 API Kaliti</h2>
+        <p class="hint">Tanlangan maktab mikrokontrolleri uchun shaxsiy <code>DEVICE_API_KEY</code> kaliti.</p>
+        <div class="key-box-row">
+          <input type="text" class="key-box" id="deviceApiKeyVal" readonly value="Yuklanmoqda...">
+          <button class="btn btn-primary" id="copyApiKeyBtn" type="button">
+            <i class="fa-regular fa-copy"></i> Nusxa olish
+          </button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2><i class="fa-solid fa-tower-broadcast"></i> ESP32 — Server aloqasi</h2>
+        <p class="hint">Qurilma server bilan Real-Time WebSocket (0-kechikish) orqali bog'lanadi.</p>
+
+        <div class="conn-scene" id="connScene">
+          <div class="conn-node">
+            <div class="conn-chip"><i class="fa-solid fa-microchip"></i></div>
+            <div class="conn-node-label">ESP32</div>
+            <div class="conn-node-sub">Qurilma</div>
+          </div>
+
+          <div class="conn-link">
+            <div class="conn-link-track">
+              <div class="conn-link-line"></div>
+              <div class="conn-packet p1"></div>
+              <div class="conn-packet p2"></div>
+              <div class="conn-packet p3"></div>
+            </div>
+            <div class="conn-link-label" id="connLinkLabel">Tekshirilmoqda...</div>
+          </div>
+
+          <div class="conn-node">
+            <div class="conn-server"><i class="fa-solid fa-server"></i></div>
+            <div class="conn-node-label">Server</div>
+            <div class="conn-node-sub" id="connServerSub">—</div>
+          </div>
+        </div>
+
+        <div class="conn-status-row">
+          <div class="conn-badge" id="connBadge">
+            <span class="conn-badge-dot"></span>
+            <span id="deviceStatusText">Yuklanmoqda...</span>
+          </div>
+          <div class="conn-detail" id="deviceStatusDetail">—</div>
+        </div>
+      </div>
+
+      <!-- 1-CLICK .INO FIRMWARE DOWNLOADER -->
+      <div class="card">
+        <h2><i class="fa-solid fa-file-code"></i> Tayyor ESP32 Dasturini (.ino) Yuklab Olish</h2>
+        <p class="hint">Wi-Fi va server manzilini kiriting — tanlangan maktabning <code>DEVICE_API_KEY</code> kaliti tayyor yozilgan Arduino (<code>.ino</code>) fayli yuklab olinadi.</p>
+
+        <div class="cms-grid-2">
+          <div class="field-group">
+            <label for="fwWifiSsid">Wi-Fi nomi (SSID)</label>
+            <input type="text" id="fwWifiSsid" placeholder="Masalan: Maktab_WiFi">
+          </div>
+          <div class="field-group">
+            <label for="fwWifiPass">Wi-Fi paroli</label>
+            <input type="text" id="fwWifiPass" placeholder="Wi-Fi paroli">
+          </div>
+          <div class="field-group">
+            <label for="fwServerHost">Server manzili (IP yoki domen)</label>
+            <input type="text" id="fwServerHost" placeholder="Masalan: bell.maktab.uz">
+          </div>
+          <div class="field-group">
+            <label for="fwServerPort">Port</label>
+            <input type="number" id="fwServerPort" min="1" max="65535" value="3000">
+          </div>
+        </div>
+
+        <div class="btn-row" style="align-items:center;">
+          <label class="toggle-switch-row">
+            <input type="checkbox" id="fwUseHttps">
+            <span style="font-size:13px; font-weight:600;">HTTPS (SSL / 443) ishlatish</span>
+          </label>
+          <button class="btn btn-gold" id="downloadFirmwareBtn" type="button">
+            <i class="fa-solid fa-download"></i> Tayyor .ino yuklab olish
+          </button>
+        </div>
+      </div>
+
+      <!-- ADMIN ALL SCHOOLS MONITORING -->
+      <div class="card admin-only">
+        <div class="card-header">
+          <div>
+            <h2><i class="fa-solid fa-satellite-dish"></i> Barcha maktablar qurilmalari monitoringi</h2>
+            <p class="hint">Har bir maktabdagi ESP32 ning real vaqtdagi onlayn/oflayn holati.</p>
+          </div>
+          <button class="btn btn-ghost btn-sm" id="refreshDevicesBtn" type="button">
+            <i class="fa-solid fa-rotate"></i> Yangilash
+          </button>
+        </div>
+
+        <div class="table-responsive">
+          <table class="log-table" id="allDevicesTable">
+            <thead>
+              <tr>
+                <th>Maktab nomi</th>
+                <th>Login</th>
+                <th>Holati</th>
+                <th>Oxirgi aloqa</th>
+                <th>Rejim</th>
+                <th style="width:120px; text-align:right;">Amal</th>
+              </tr>
+            </thead>
+            <tbody id="allDevicesList"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================== 4. ACCOUNT & BOT TAB ===================== -->
+    <div id="tab-account" style="display:none">
+      <div class="card">
+        <h2><i class="fa-solid fa-building-columns"></i> Maktab profili</h2>
+        <p class="hint">Maktab nomi, mas'ul shaxs va aloqa ma'lumotlari.</p>
+        <div class="cms-grid-2">
+          <div class="field-group">
+            <label for="schoolNameInput">Maktab / Muassasa nomi</label>
+            <input type="text" id="schoolNameInput" placeholder="Masalan: 1-son maktab" maxlength="80">
+          </div>
+          <div class="field-group">
+            <label for="schoolDirectorInput">Direktor / Mas'ul</label>
+            <input type="text" id="schoolDirectorInput" placeholder="F.I.Sh." maxlength="120">
+          </div>
+          <div class="field-group">
+            <label for="schoolPhoneInput">Aloqa telefoni</label>
+            <input type="text" id="schoolPhoneInput" placeholder="+998 90 123 45 67" maxlength="60">
+          </div>
+          <div class="field-group">
+            <label for="schoolAddressInput">Manzil</label>
+            <input type="text" id="schoolAddressInput" placeholder="Shahar, ko'cha..." maxlength="200">
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" id="saveSchoolProfileBtn" type="button">
+            <i class="fa-solid fa-floppy-disk"></i> Saqlash
+          </button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2><i class="fa-brands fa-telegram"></i> Telegram Bot sozlamalari</h2>
+        <p class="hint">Telegram orqali qo'ng'iroqni boshqarish va ESP32 o'chib qolsa darhol xabar olish uchun @BotFather tokenini kiriting.</p>
+
+        <div class="field-group admin-only" style="margin-bottom:15px;">
+          <label for="adminTelegramUserSelect" style="color:var(--primary);">Sozlanayotgan maktab</label>
+          <select id="adminTelegramUserSelect"></select>
+        </div>
+
+        <div id="tgBotStatusBadge" style="display:none; padding:10px 14px; border-radius:11px; font-size:13px; font-weight:600; margin-bottom:15px;"></div>
+
+        <div class="cms-grid-2">
+          <div class="field-group">
+            <label for="tgTokenInput">Bot Token (@BotFather)</label>
+            <input type="text" id="tgTokenInput" placeholder="123456789:ABCdefGhIJKlmNoPQRsTUVwxyZ" autocomplete="off">
+          </div>
+          <div class="field-group">
+            <label for="tgChatIdInput">Bosh Admin Chat ID</label>
+            <input type="text" id="tgChatIdInput" placeholder="6150570776 (Asosiy boshqaruvchi)" autocomplete="off">
+          </div>
+        </div>
+
+        <div class="cms-grid-2" style="margin-top:12px;">
+          <div class="field-group">
+            <label for="tgPinCodeInput"><i class="fa-solid fa-key" style="color:var(--primary);"></i> Maxfiy PIN-kod (Yangi mas'ullar uchun)</label>
+            <input type="text" id="tgPinCodeInput" placeholder="2724" value="2724" maxlength="10">
+          </div>
+          <div class="field-group">
+            <label for="tgAuthorizedStaffInput"><i class="fa-solid fa-users-gear" style="color:var(--primary);"></i> Qo'shimcha mas'ullar (Telegram IDlar, vergul bilan)</label>
+            <input type="text" id="tgAuthorizedStaffInput" placeholder="Masalan: 12345678, 87654321">
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" id="saveTelegramBtn" type="button"><i class="fa-solid fa-floppy-disk"></i> Saqlash va faollashtirish</button>
+          <button class="btn btn-ghost" id="testTelegramBtn" type="button"><i class="fa-regular fa-paper-plane"></i> Sinov xabari</button>
+          <button class="btn btn-danger" id="disconnectTelegramBtn" type="button" style="display:none;"><i class="fa-solid fa-link-slash"></i> Botni uzish</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2><i class="fa-solid fa-shield-halved"></i> Parolni o'zgartirish</h2>
+        <p class="hint">Kamida 8 belgidan iborat yangi parol kiriting.</p>
+        <div class="cms-grid-2">
+          <div class="field-group">
+            <label for="curPass">Joriy parol</label>
+            <input type="password" id="curPass" placeholder="Joriy parol">
+          </div>
+          <div class="field-group">
+            <label for="newPass">Yangi parol (min 8 belgi)</label>
+            <input type="password" id="newPass" placeholder="Yangi parol">
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" id="changePassBtn" type="button"><i class="fa-solid fa-key"></i> Parolni yangilash</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================== 5. USERS / SCHOOLS TAB (ADMIN) ===================== -->
+    <div id="tab-users" style="display:none">
+      <div class="card admin-only">
+        <h2><i class="fa-solid fa-user-plus"></i> Yangi maktab / foydalanuvchi qo'shish</h2>
+        <p class="hint">Har bir maktab o'z jadvali, API kaliti va Telegram botiga ega bo'ladi.</p>
+
+        <div class="user-form-grid">
+          <div class="field-group">
+            <label for="newSchoolNameInput">Maktab / Filial nomi *</label>
+            <input type="text" id="newSchoolNameInput" placeholder="Masalan: 25-sonli maktab" autocomplete="off">
+          </div>
+          <div class="field-group">
+            <label for="newUsernameInput">Login *</label>
+            <input type="text" id="newUsernameInput" placeholder="Masalan: maktab25" autocomplete="off">
+          </div>
+          <div class="field-group">
+            <label for="newUserPasswordInput">Parol (min 6 belgi) *</label>
+            <input type="password" id="newUserPasswordInput" placeholder="Parolni kiriting" autocomplete="new-password">
+          </div>
+          <div class="field-group">
+            <label for="newUserRoleSelect">Tizimdagi roli</label>
+            <select id="newUserRoleSelect">
+              <option value="user">Maktab operatori (User)</option>
+              <option value="admin">Administrator (Admin)</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label for="newUserDirectorInput">Mas'ul / Direktor</label>
+            <input type="text" id="newUserDirectorInput" placeholder="F.I.Sh. (ixtiyoriy)">
+          </div>
+          <div class="field-group">
+            <label for="newUserPhoneInput">Telefon raqami</label>
+            <input type="text" id="newUserPhoneInput" placeholder="+998 90 ... (ixtiyoriy)">
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn btn-primary" id="createUserBtn" type="button">
+            <i class="fa-solid fa-plus"></i> Maktab hisobini yaratish
+          </button>
+        </div>
+      </div>
+
+      <div class="card admin-only">
+        <h2><i class="fa-solid fa-school"></i> Mavjud maktablar va foydalanuvchilar</h2>
+        <p class="hint">Istalgan maktab ma'lumotlarini tahrirlang, parolini tiklang yoki API kalitini yangilang.</p>
+
+        <div class="filter-bar">
+          <input type="text" id="usersSearchInput" placeholder="Maktab nomi, login yoki mas'ul bo'yicha qidirish...">
+        </div>
+
+        <div class="table-responsive">
+          <table class="log-table" id="usersTable">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Maktab nomi</th>
+                <th>Login</th>
+                <th>Rol</th>
+                <th>ESP32</th>
+                <th>Telegram</th>
+                <th>API Kalit</th>
+                <th style="width:185px; text-align:right;">Amallar</th>
+              </tr>
+            </thead>
+            <tbody id="usersList"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================== 6. ADMIN CMS TAB ===================== -->
+    <div id="tab-cms" style="display:none">
+      <div class="card admin-only">
+        <div class="card-header">
+          <div>
+            <h2><i class="fa-solid fa-sliders"></i> Sayt sozlamalari</h2>
+            <p class="hint">Brend nomi, logotip, rang mavzusi, e'lon lentasi va aloqa ma'lumotlarini tahrirlang.</p>
+          </div>
+          <button class="btn btn-ghost btn-sm" id="resetCmsDefaultsBtn" type="button">
+            <i class="fa-solid fa-rotate-left"></i> Standart holat
+          </button>
+        </div>
+
+        <!-- Live Preview -->
+        <div class="cms-preview-banner">
+          <div style="display:flex; align-items:center; gap:14px;">
+            <div class="brand-emblem" id="cmsPreviewLogo" style="width:48px; height:48px;">
+              <img src="/images/logo.png" alt="Logo">
+            </div>
+            <div>
+              <div class="brand-title" id="cmsPreviewBrand" style="font-size:16px;">SMART BELL</div>
+              <div class="brand-sub" id="cmsPreviewSub">MAKTAB QO'NG'IROG'I TIZIMI</div>
+            </div>
+          </div>
+          <span class="badge badge-cyan" id="cmsPreviewAnn">Jonli oldindan ko'rish</span>
+        </div>
+
+        <!-- Accent Color -->
+        <div style="margin-bottom:20px;">
+          <label style="font-size:12.5px; font-weight:700; color:var(--text-secondary); display:block;">Asosiy rang mavzusi:</label>
+          <div class="cms-accent-grid" id="cmsAccentGrid">
+            <button type="button" class="accent-swatch active" data-accent="cyan">
+              <span class="swatch-dot" style="background:linear-gradient(135deg,#06b6d4,#3b82f6,#6366f1);"></span>
+              <span>Feruza Cyan</span>
+            </button>
+            <button type="button" class="accent-swatch" data-accent="indigo">
+              <span class="swatch-dot" style="background:linear-gradient(135deg,#6366f1,#8b5cf6,#06b6d4);"></span>
+              <span>Qirollik Indigo</span>
+            </button>
+            <button type="button" class="accent-swatch" data-accent="emerald">
+              <span class="swatch-dot" style="background:linear-gradient(135deg,#10b981,#06b6d4,#2563eb);"></span>
+              <span>Zumrad Yashil</span>
+            </button>
+            <button type="button" class="accent-swatch" data-accent="gold">
+              <span class="swatch-dot" style="background:linear-gradient(135deg,#fbbf24,#f59e0b,#d97706);"></span>
+              <span>Beruniy Oltin</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="cms-grid-2" style="margin-bottom:20px;">
+          <div class="field-group">
+            <label for="cmsBrandName">Asosiy Brend nomi</label>
+            <input type="text" id="cmsBrandName" maxlength="80">
+          </div>
+          <div class="field-group">
+            <label for="cmsBrandSubtitle">Ostki shior</label>
+            <input type="text" id="cmsBrandSubtitle" maxlength="120">
+          </div>
+          <div class="field-group">
+            <label for="cmsSiteTitle">Brauzer sarlavhasi (Title)</label>
+            <input type="text" id="cmsSiteTitle" maxlength="100">
+          </div>
+          <div class="field-group">
+            <label for="cmsLogoUrl">Logotip</label>
+            <div style="display:flex; gap:8px;">
+              <input type="text" id="cmsLogoUrl" maxlength="300" placeholder="/images/logo.png" style="flex:1; min-width:0;">
+              <button type="button" class="btn btn-ghost btn-sm" id="cmsLogoUploadBtn" title="Kompyuterdan rasm yuklash">
+                <i class="fa-solid fa-upload"></i> Yuklash
+              </button>
+              <input type="file" id="cmsLogoFile" accept="image/png,image/jpeg,image/webp,image/svg+xml" style="display:none;">
+            </div>
+          </div>
+        </div>
+
+        <!-- Announcement -->
+        <div style="padding:16px 18px; border-radius:14px; background:var(--bg-subtle); border:1px solid var(--border); margin-bottom:20px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+            <strong style="font-size:13.5px;"><i class="fa-solid fa-bullhorn" style="color:var(--primary); margin-right:6px;"></i> Yuqori e'lon lentasi</strong>
+            <label class="toggle-switch-row" style="padding:6px 12px;">
+              <input type="checkbox" id="cmsAnnEnabled">
+              <span style="font-size:12.5px; font-weight:700;">E'lonni yoqish</span>
+            </label>
+          </div>
+          <div class="cms-ann-grid">
+            <div class="field-group">
+              <label for="cmsAnnText">E'lon matni</label>
+              <input type="text" id="cmsAnnText" maxlength="240" placeholder="Masalan: Ertaga qisqa dars rejimi amal qiladi">
+            </div>
+            <div class="field-group">
+              <label for="cmsAnnType">Rangi</label>
+              <select id="cmsAnnType">
+                <option value="info">Feruza (Ma'lumot)</option>
+                <option value="gold">Oltin (Muhim)</option>
+                <option value="success">Yashil (Xushxabar)</option>
+                <option value="warning">Qizil (Shoshilinch)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="cms-grid-3">
+          <div class="field-group">
+            <label for="cmsSupportPhone">Aloqa telefoni</label>
+            <input type="text" id="cmsSupportPhone" maxlength="60" placeholder="+998 90 123 45 67">
+          </div>
+          <div class="field-group">
+            <label for="cmsSupportTelegram">Telegram</label>
+            <input type="text" id="cmsSupportTelegram" maxlength="100" placeholder="@admin_support">
+          </div>
+          <div class="field-group">
+            <label for="cmsAddress">Manzil</label>
+            <input type="text" id="cmsAddress" maxlength="200" placeholder="Urganch shahri">
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn btn-primary" id="saveCmsBtn" type="button">
+            <i class="fa-solid fa-floppy-disk"></i> Sozlamalarni saqlash
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================== 7. AUDIT LOG TAB (ADMIN) ===================== -->
+    <div id="tab-log" style="display:none">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2><i class="fa-solid fa-clock-rotate-left"></i> Amallar tarixi</h2>
+            <p class="hint">Tizimdagi barcha muhim harakatlar va tahrirlar jurnali.</p>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-ghost btn-sm" id="refreshLogBtn" type="button"><i class="fa-solid fa-rotate"></i> Yangilash</button>
+            <button class="btn btn-gold btn-sm" id="exportLogCsvBtn" type="button"><i class="fa-solid fa-file-csv"></i> CSV Yuklash</button>
+          </div>
+        </div>
+
+        <div class="filter-bar">
+          <input type="text" id="logSearchInput" placeholder="Foydalanuvchi, amal yoki tafsilot bo'yicha qidirish...">
+          <select id="logActionFilter">
+            <option value="">Barcha amallar</option>
+            <option value="ring">Qo'ng'iroq va trevoga</option>
+            <option value="schedule">Jadval va bayramlar</option>
+            <option value="auth">Kirish va chiqish</option>
+            <option value="admin">Admin va CMS</option>
+            <option value="device">Qurilma va Telegram</option>
+          </select>
+        </div>
+
+        <div class="table-responsive">
+          <table class="log-table" id="logTable">
+            <thead><tr><th>Vaqt</th><th>Foydalanuvchi</th><th>Amal</th><th>Tafsilot</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- MOBILE BOTTOM NAV -->
+  <nav class="mobile-bottom-nav">
+    <a data-tab="schedule" class="active">
+      <i class="fa-regular fa-calendar-days"></i>
+      <span>Jadval</span>
+    </a>
+    <a data-tab="holidays">
+      <i class="fa-regular fa-calendar-xmark"></i>
+      <span>Bayram</span>
+    </a>
+    <a data-tab="device">
+      <i class="fa-solid fa-microchip"></i>
+      <span class="device-dot bottom-nav-dot" id="bottomDeviceDot"></span>
+      <span>Qurilma</span>
+    </a>
+    <a data-tab="account">
+      <i class="fa-regular fa-user"></i>
+      <span>Hisob</span>
+    </a>
+    <a data-tab="users" class="admin-only">
+      <i class="fa-solid fa-school"></i>
+      <span>Maktab</span>
+    </a>
+    <a data-tab="cms" class="admin-only">
+      <i class="fa-solid fa-sliders"></i>
+      <span>Sayt</span>
+    </a>
+    <a data-tab="log" class="admin-only">
+      <i class="fa-solid fa-clock-rotate-left"></i>
+      <span>Tarix</span>
+    </a>
+  </nav>
+</div>
+
+<!-- CUSTOM MODALS -->
+<div class="modal-backdrop" id="confirmModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3 id="confirmModalTitle">Tasdiqlang</h3>
+      <button type="button" class="modal-close" id="confirmModalClose">&times;</button>
+    </div>
+    <p class="modal-desc" id="confirmModalMessage"></p>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-ghost" id="confirmModalCancel">Bekor qilish</button>
+      <button type="button" class="btn btn-primary" id="confirmModalOk">Tasdiqlash</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="promptModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3 id="promptModalTitle">Kiriting</h3>
+      <button type="button" class="modal-close" id="promptModalClose">&times;</button>
+    </div>
+    <p class="modal-desc" id="promptModalDesc"></p>
+    <div class="field-group">
+      <input type="text" id="promptModalInput" autocomplete="off">
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-ghost" id="promptModalCancel">Bekor qilish</button>
+      <button type="button" class="btn btn-primary" id="promptModalOk">Saqlash</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="editUserModal">
+  <div class="modal-box" style="max-width:520px;">
+    <div class="modal-head">
+      <h3><i class="fa-solid fa-pen-to-square" style="color:var(--primary);"></i> Maktabni tahrirlash</h3>
+      <button type="button" class="modal-close" data-close-modal="editUserModal">&times;</button>
+    </div>
+    <p class="modal-desc" id="editUserSub">Ma'lumotlarni yangilang.</p>
+    <input type="hidden" id="editUserId">
+    <div class="cms-grid-2">
+      <div class="field-group">
+        <label for="editSchoolName">Maktab / Filial nomi</label>
+        <input type="text" id="editSchoolName" maxlength="80">
+      </div>
+      <div class="field-group">
+        <label for="editUserRole">Rol</label>
+        <select id="editUserRole">
+          <option value="user">Maktab operatori (User)</option>
+          <option value="admin">Administrator (Admin)</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label for="editDirectorName">Direktor / Mas'ul</label>
+        <input type="text" id="editDirectorName" maxlength="120">
+      </div>
+      <div class="field-group">
+        <label for="editContactPhone">Aloqa telefoni</label>
+        <input type="text" id="editContactPhone" maxlength="60">
+      </div>
+      <div class="field-group" style="grid-column:1 / -1;">
+        <label for="editAddress">Manzil</label>
+        <input type="text" id="editAddress" maxlength="200">
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-ghost" data-close-modal="editUserModal">Bekor qilish</button>
+      <button type="button" class="btn btn-primary" id="saveEditUserBtn"><i class="fa-solid fa-floppy-disk"></i> Saqlash</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="/js/dashboard.js"></script>
+</body>
+</html>

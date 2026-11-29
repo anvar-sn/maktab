@@ -1,0 +1,69 @@
+name: Build & Deploy
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    name: Deploy to VPS
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout kodni olish
+        uses: actions/checkout@v4
+
+      - name: GitHub Container Registry ga login
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Docker image yasash va push qilish
+        uses: docker/build-push-action@v5
+        with:
+          context: ./server
+          push: true
+          tags: ghcr.io/zafar563/school:latest
+
+      - name: VPS da kodni yangilash va qayta ishga tushirish
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          script: |
+            mkdir -p /opt/maktab
+            cd /opt/maktab
+
+            # Git orqali eng so'nggi kodni olish
+            if [ ! -d .git ]; then
+              git clone https://github.com/Zafar563/school.git .
+            else
+              git fetch origin main
+              git reset --hard origin/main
+            fi
+
+            # .env faylini saqlash yoki mavjudini saqlab qolish
+            if [ -n "${{ secrets.VPS_ENV }}" ]; then
+              echo "${{ secrets.VPS_ENV }}" > /opt/maktab/.env
+            elif [ ! -f /opt/maktab/.env ] || [ ! -s /opt/maktab/.env ]; then
+              printf "PORT=3000\nDATABASE_URL=postgresql://maktab_user:maktab_secure_pass_2026@db:5432/maktab_db\nSESSION_SECRET=super_secret_session_key_maktab_2026\nPOSTGRES_USER=maktab_user\nPOSTGRES_PASSWORD=maktab_secure_pass_2026\nPOSTGRES_DB=maktab_db\nPOSTGRES_HOST=db\nPOSTGRES_PORT=5432\n" > /opt/maktab/.env
+            fi
+
+            # GHCR dan yangi imijni olish uchun login
+            echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+
+            echo "📦 Docker Compose orqali yangilanmoqda..."
+            docker compose pull app || docker compose build app
+            docker compose up -d --remove-orphans
+
+            # Eski keraksiz imijlarni tozalash
+            docker image prune -f || true
+
+            echo "✅ PostgreSQL va Maktab Qo'ng'irog'i muvaffaqiyatli ishga tushdi!"

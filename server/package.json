@@ -1,0 +1,26 @@
+{
+  "name": "maktab-qongirogi-server",
+  "version": "1.0.0",
+  "description": "Maktab qo'ng'irog'ini masofadan boshqarish serveri (admin panel + ESP32 uchun API)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "start:local": "node local-runner.js",
+    "migrate": "node migrate.js up",
+    "migrate:up": "node migrate.js up",
+    "migrate:down": "node migrate.js down",
+    "migrate:status": "node migrate.js status",
+    "migrate:reset": "node migrate.js reset",
+    "create-admin": "node create-admin.js",
+    "reset-db": "node reset-db.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "connect-pg-simple": "^9.0.1",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "express-session": "^1.18.0",
+    "pg": "^8.12.0",
+    "ws": "^8.18.0"
+  }
+}

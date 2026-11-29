@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="uz" data-theme="dark" data-accent="cyan">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maktab Qo'ng'irog'i — Kirish</title>
+<link rel="icon" type="image/png" href="/images/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Orbitron:wght@600;700;800&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+<link rel="stylesheet" href="/css/style.css">
+<script>
+  (function() {
+    const saved = localStorage.getItem('bell_theme') || 'dark';
+    document.documentElement.setAttribute('data-theme', saved);
+    const acc = localStorage.getItem('accentTheme') || 'cyan';
+    document.documentElement.setAttribute('data-accent', acc);
+  })();
+</script>
+</head>
+<body class="login-body">
+  <div class="login-theme-corner">
+    <button class="theme-toggle-btn" id="loginThemeToggleBtn" title="Tungi / Kunduzgi rejim" type="button">
+      <i class="fa-solid fa-sun" id="loginThemeIconSun" style="color:#f59e0b; display:none;"></i>
+      <i class="fa-solid fa-moon" id="loginThemeIconMoon"></i>
+    </button>
+  </div>
+
+  <main class="login-center-wrap">
+    <div class="login-card-clean">
+      <div class="login-card-header">
+        <div class="login-logo-box" id="loginLogoBox">
+          <img src="/images/logo.png" alt="Logo">
+        </div>
+        <h1 class="login-brand-heading" id="brandSchoolName">SMART BELL</h1>
+        <div class="login-brand-sub" id="brandSubtitle">MAKTAB QO'NG'IROG'I TIZIMI</div>
+      </div>
+
+      <form id="loginForm" class="login-form">
+        <div class="field-group">
+          <label for="username">Login</label>
+          <div class="input-icon-wrap">
+            <i class="fa-regular fa-user input-lead-icon"></i>
+            <input type="text" id="username" autocomplete="username" placeholder="Loginni kiriting" required>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label for="password">Parol</label>
+          <div class="input-icon-wrap password-wrap">
+            <i class="fa-solid fa-lock input-lead-icon"></i>
+            <input type="password" id="password" autocomplete="current-password" placeholder="Parolni kiriting" required>
+            <button type="button" class="pass-eye-btn" id="togglePassBtn" title="Parolni ko'rsatish">
+              <i class="fa-regular fa-eye"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="login-error-msg" id="errBox"></div>
+
+        <button type="submit" id="loginBtn" class="login-submit-btn">
+          <span>Kirish</span>
+          <i class="fa-solid fa-arrow-right"></i>
+        </button>
+      </form>
+    </div>
+
+    <div class="login-support-line" id="loginSupportRow" style="display:none;"></div>
+  </main>
+
+<script>
+fetch('/api/site-config').then(r => r.json()).then(cfg => {
+  if (!cfg) return;
+  if (cfg.accentTheme) {
+    document.documentElement.setAttribute('data-accent', cfg.accentTheme);
+    localStorage.setItem('accentTheme', cfg.accentTheme);
+  }
+  if (cfg.brandName) document.getElementById('brandSchoolName').textContent = cfg.brandName;
+  if (cfg.brandSubtitle) document.getElementById('brandSubtitle').textContent = cfg.brandSubtitle;
+  if (cfg.siteTitle) document.title = cfg.siteTitle + ' — Kirish';
+  if (cfg.logoUrl && /^https?:\/\/|^\//i.test(cfg.logoUrl)) {
+    const box = document.getElementById('loginLogoBox');
+    const img = document.createElement('img');
+    img.src = cfg.logoUrl;
+    img.alt = cfg.brandName || 'Logo';
+    box.innerHTML = '';
+    box.appendChild(img);
+    const fav = document.querySelector('link[rel="icon"]');
+    if (fav) fav.href = cfg.logoUrl;
+  } else if (cfg.logoUrl === '') {
+    document.getElementById('loginLogoBox').innerHTML = '<i class="fa-solid fa-bell"></i>';
+  }
+  const support = [];
+  if (cfg.supportPhone) support.push(cfg.supportPhone);
+  if (cfg.supportTelegram) support.push(cfg.supportTelegram);
+  if (support.length > 0) {
+    const row = document.getElementById('loginSupportRow');
+    row.textContent = support.join('  ·  ');
+    row.style.display = 'block';
+  }
+}).catch(() => {});
+
+const form = document.getElementById('loginForm');
+const errBox = document.getElementById('errBox');
+const btn = document.getElementById('loginBtn');
+const passInput = document.getElementById('password');
+const togglePassBtn = document.getElementById('togglePassBtn');
+
+togglePassBtn.onclick = () => {
+  const isPass = passInput.type === 'password';
+  passInput.type = isPass ? 'text' : 'password';
+  togglePassBtn.innerHTML = isPass ? '<i class="fa-regular fa-eye-slash"></i>' : '<i class="fa-regular fa-eye"></i>';
+};
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  errBox.textContent = '';
+  errBox.classList.remove('show');
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>Tekshirilmoqda...</span>';
+  try {
+    const res = await fetch('/api/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        username: document.getElementById('username').value.trim(),
+        password: passInput.value
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      errBox.textContent = data.error || 'Login yoki parol noto\'g\'ri';
+      errBox.classList.add('show');
+      btn.disabled = false;
+      btn.innerHTML = '<span>Kirish</span> <i class="fa-solid fa-arrow-right"></i>';
+      return;
+    }
+    window.location.href = '/dashboard.html';
+  } catch (err) {
+    errBox.textContent = 'Serverga ulanib bo\'lmadi';
+    errBox.classList.add('show');
+    btn.disabled = false;
+    btn.innerHTML = '<span>Kirish</span> <i class="fa-solid fa-arrow-right"></i>';
+  }
+});
+
+const themeBtn = document.getElementById('loginThemeToggleBtn');
+const sunIcon = document.getElementById('loginThemeIconSun');
+const moonIcon = document.getElementById('loginThemeIconMoon');
+
+function updateIcons(theme) {
+  sunIcon.style.display = theme === 'dark' ? 'inline-block' : 'none';
+  moonIcon.style.display = theme === 'dark' ? 'none' : 'inline-block';
+}
+updateIcons(document.documentElement.getAttribute('data-theme') || 'dark');
+
+themeBtn.onclick = () => {
+  const root = document.documentElement;
+  const cur = root.getAttribute('data-theme') || 'dark';
+  const next = cur === 'dark' ? 'light' : 'dark';
+  root.classList.add('theme-switching');
+  root.setAttribute('data-theme', next);
+  localStorage.setItem('bell_theme', next);
+  updateIcons(next);
+  void root.offsetHeight;
+  requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('theme-switching')));
+};
+</script>
+</body>
+</html>
