@@ -36,19 +36,16 @@ const {
 const pgSession = require('connect-pg-simple')(session);
 
 async function ensureDefaultAdmin() {
-  const defaultUser = process.env.ADMIN_USER || 'admin';
-  const defaultPass = process.env.ADMIN_PASSWORD || 'admin123';
-  const existing = await findUserByUsername(defaultUser);
-  if (!existing) {
-    const hash = bcrypt.hashSync(defaultPass, 12);
-    try {
-      await createUser(defaultUser, hash, 'admin', null, 'Bosh Boshqaruv');
-      console.log(`✅ Standart admin avtomatik yaratildi: ${defaultUser}`);
-    } catch (e) {}
-  }
   try {
-    const oldUser = await findUserByUsername('maksim.gorkiy');
-    if (oldUser) await deleteUser(oldUser.id);
+    const allUsers = await getAllUsers();
+    if (allUsers && allUsers.length > 0) {
+      return; // Bazada foydalanuvchilar mavjud bo'lsa, qayta yaratilmaydi
+    }
+    const defaultUser = process.env.ADMIN_USER || 'admin';
+    const defaultPass = process.env.ADMIN_PASSWORD || 'admin123';
+    const hash = bcrypt.hashSync(defaultPass, 12);
+    await createUser(defaultUser, hash, 'admin', null, 'Bosh Boshqaruv');
+    console.log(`✅ Standart admin avtomatik yaratildi: ${defaultUser}`);
   } catch (e) {}
 }
 
