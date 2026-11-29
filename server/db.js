@@ -20,7 +20,8 @@ const useSsl = process.env.DATABASE_SSL === 'true' ||
 const pool = new Pool({
   connectionString: dbUrl || 'postgresql://postgres:postgres@localhost:5432/school_bell',
   ssl: useSsl ? { rejectUnauthorized: false } : false,
-  max: parseInt(process.env.PG_POOL_MAX || '10', 10)
+  max: parseInt(process.env.PG_POOL_MAX || '10', 10),
+  connectionTimeoutMillis: 10000
 });
 
 const DEFAULT_SITE_CONFIG = {
