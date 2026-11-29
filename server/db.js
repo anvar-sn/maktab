@@ -3,7 +3,12 @@ const { Pool } = require('pg');
 const crypto = require('crypto');
 const { runMigrations } = require('./migrate');
 
-const dbUrl = process.env.DATABASE_URL || '';
+const dbUrl = process.env.DATABASE_URL ||
+              process.env.POSTGRES_URL ||
+              process.env.STORAGE_URL ||
+              process.env.POSTGRES_PRISMA_URL ||
+              process.env.POSTGRES_URL_NON_POOLING ||
+              '';
 const isProduction = process.env.NODE_ENV === 'production' || !!process.env.VERCEL;
 const useSsl = process.env.DATABASE_SSL === 'true' ||
                dbUrl.includes('sslmode=require') ||
