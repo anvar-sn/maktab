@@ -26,6 +26,7 @@ const {
 const { runMigrations } = require('./migrate');
 const {
   initTelegramBot,
+  handleWebhookUpdate,
   setDeviceSocketDispatcher,
   setDeviceOnlineChecker,
   setDeviceScheduleNotifier,
@@ -35,8 +36,8 @@ const {
 const pgSession = require('connect-pg-simple')(session);
 
 async function ensureDefaultAdmin() {
-  const defaultUser = 'admin';
-  const defaultPass = 'admin123';
+  const defaultUser = process.env.ADMIN_USER || 'admin';
+  const defaultPass = process.env.ADMIN_PASSWORD || 'admin123';
   const existing = await findUserByUsername(defaultUser);
   if (!existing) {
     const hash = bcrypt.hashSync(defaultPass, 12);
@@ -51,8 +52,38 @@ async function ensureDefaultAdmin() {
   } catch (e) {}
 }
 
+let initDbPromise = null;
+function getDbInit() {
+  if (!initDbPromise) {
+    initDbPromise = initDb()
+      .then(() => ensureDefaultAdmin())
+      .catch(err => {
+        console.error('⚠️ Baza ishga tushirishda xato:', err.message);
+        initDbPromise = null;
+        throw err;
+      });
+  }
+  return initDbPromise;
+}
+
 const app = express();
 app.set('trust proxy', 1);
+
+// Vercel Serverless uchun bazaning doimo tayyor bo'lishini ta'minlovchi middleware
+app.use(async (req, res, next) => {
+  if (req.path.startsWith('/images') || req.path.startsWith('/css') || req.path === '/favicon.ico') {
+    return next();
+  }
+  try {
+    await getDbInit();
+    next();
+  } catch (err) {
+    if (req.path.startsWith('/api/')) {
+      return res.status(500).json({ error: 'Baza bilan bog\'lanishda xatolik: ' + err.message });
+    }
+    next();
+  }
+});
 const PORT = process.env.PORT || 3000;
 const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
 
@@ -672,6 +703,20 @@ app.post('/api/telegram/disconnect', requireLogin, async (req, res) => {
     res.json({ ok: true });
   } catch (e) {
     res.status(500).json({ error: 'Telegram botni uzishda xato' });
+  }
+});
+
+// Telegram Webhook qabul qiluvchi endpoint (Vercel Serverless uchun)
+app.post('/api/telegram/webhook/:userId', async (req, res) => {
+  try {
+    const userId = parseInt(req.params.userId, 10);
+    if (!isNaN(userId)) {
+      await handleWebhookUpdate(req.body, userId);
+    }
+    res.status(200).send('OK');
+  } catch (err) {
+    console.error('Telegram webhook xatosi:', err.message);
+    res.status(200).send('OK');
   }
 });
 

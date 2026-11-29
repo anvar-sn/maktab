@@ -3,9 +3,18 @@ const { Pool } = require('pg');
 const crypto = require('crypto');
 const { runMigrations } = require('./migrate');
 
+const dbUrl = process.env.DATABASE_URL || '';
+const isProduction = process.env.NODE_ENV === 'production' || !!process.env.VERCEL;
+const useSsl = process.env.DATABASE_SSL === 'true' ||
+               dbUrl.includes('sslmode=require') ||
+               dbUrl.includes('neon.tech') ||
+               dbUrl.includes('supabase') ||
+               dbUrl.includes('pooler') ||
+               (isProduction && !dbUrl.includes('localhost') && !dbUrl.includes('127.0.0.1'));
+
 const pool = new Pool({
-  connectionString: process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/school_bell',
-  ssl: process.env.DATABASE_SSL === 'true' ? { rejectUnauthorized: false } : false,
+  connectionString: dbUrl || 'postgresql://postgres:postgres@localhost:5432/school_bell',
+  ssl: useSsl ? { rejectUnauthorized: false } : false,
   max: parseInt(process.env.PG_POOL_MAX || '10', 10)
 });
 

@@ -2026,8 +2026,34 @@ function startDeviceWatcher() {
   }, 60 * 1000);
 }
 
+// ---------------------------------------------------------------------------
+// Telegram Webhook orqali xabarlarni qabul qilish (Vercel Serverless uchun)
+// ---------------------------------------------------------------------------
+async function handleWebhookUpdate(update, userId) {
+  if (!update) return;
+  try {
+    const user = await findUserById(userId);
+    if (!user || !user.telegram_bot_token) return;
+    const botConfig = {
+      userId: user.id,
+      token: user.telegram_bot_token.trim(),
+      chatId: user.telegram_chat_id ? String(user.telegram_chat_id).trim() : '',
+      lastUpdateId: update.update_id || 0,
+      isRunning: true
+    };
+    if (update.message && update.message.text) {
+      await handleSchoolMessage(botConfig, update.message);
+    } else if (update.callback_query) {
+      await handleSchoolCallback(botConfig, update.callback_query);
+    }
+  } catch (err) {
+    console.error('Webhook xabarini qayta ishlashda xato:', err.message);
+  }
+}
+
 module.exports = {
   initTelegramBot,
+  handleWebhookUpdate,
   setDeviceSocketDispatcher,
   setDeviceOnlineChecker,
   setDeviceScheduleNotifier,
