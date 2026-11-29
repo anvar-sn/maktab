@@ -1812,3 +1812,229 @@ body.is-admin .card.admin-only { display: block !important; }
 
   .toast { left: 14px; right: 14px; bottom: 76px; max-width: none; }
 }
+
+/* ================= SMARTPHONE & TABLET ULTRA-RESPONSIVE (320px - 1024px) ================= */
+
+/* Planshetlar (Tablets: 601px - 1024px) */
+@media (min-width: 601px) and (max-width: 1024px) {
+  .main {
+    padding: 20px 20px 100px;
+    max-width: 100%;
+  }
+  .card {
+    padding: 22px 20px;
+  }
+  .cms-grid-2, .user-form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 14px;
+  }
+  .emergency-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 12px;
+  }
+  .schedule-row {
+    grid-template-columns: 36px 120px 90px 140px 1fr auto !important;
+    gap: 10px;
+  }
+  .page-header {
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+}
+
+/* Telefonlar va ixcham ekranlar (Smartphones: <= 600px) */
+@media (max-width: 600px) {
+  /* iOS Safari avtomatik masshtab (auto-zoom) xatosini oldini olish uchun 16px */
+  input[type="text"],
+  input[type="password"],
+  input[type="email"],
+  input[type="number"],
+  input[type="time"],
+  input[type="tel"],
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  /* Sahifa boshi (Page Header) */
+  .page-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+
+  .page-header-left h1 {
+    font-size: 20px;
+  }
+
+  .header-right {
+    width: 100%;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .header-device-badge {
+    padding: 6px 12px;
+    font-size: 11.5px;
+  }
+
+  /* Kartalar (Cards) */
+  .card {
+    padding: 16px 13px;
+    border-radius: 16px;
+    margin-bottom: 16px;
+  }
+
+  .card-header h2 {
+    font-size: 17px;
+  }
+
+  /* Dars va Qo'ng'iroq kunlari (Tabs) - Mobil telefonda qulay siljish (swipe) */
+  .tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 6px;
+    gap: 6px;
+  }
+
+  .tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .tab-btn {
+    padding: 8px 12px;
+    font-size: 12px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  /* Shablonlar qutisi (Templates) */
+  .template-box {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+
+  .template-left, .template-right {
+    width: 100%;
+    justify-content: flex-start;
+    gap: 6px;
+  }
+
+  .template-box button {
+    padding: 6px 10px;
+    font-size: 11.5px;
+  }
+
+  /* Qo'ng'iroqlar jadvali qatori (Schedule Row Mobile) */
+  .schedule-row {
+    display: grid !important;
+    grid-template-columns: 28px 1fr 1fr auto !important;
+    gap: 7px !important;
+    padding: 9px 10px !important;
+    border-radius: 12px;
+  }
+
+  .schedule-row .row-idx {
+    width: 26px;
+    height: 26px;
+    font-size: 11px;
+    border-radius: 7px;
+  }
+
+  .schedule-row input[type="time"] {
+    grid-column: 2 / 3;
+    padding: 7px 8px;
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  .schedule-row .row-duration {
+    grid-column: 3 / 4;
+    padding: 7px 8px;
+    font-size: 13px;
+  }
+
+  .schedule-row .row-pattern {
+    grid-column: 1 / 4 !important;
+    font-size: 13px;
+  }
+
+  .schedule-row .row-label {
+    grid-column: 1 / -1 !important;
+    font-size: 13px;
+  }
+
+  .schedule-row .row-del-btn {
+    grid-column: 4 / 5 !important;
+    align-self: center;
+    padding: 7px 10px;
+  }
+
+  /* Favqulodda tugmalar (Emergency Buttons) */
+  .emergency-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+
+  .emergency-btn {
+    padding: 12px 8px !important;
+    font-size: 12px !important;
+    border-radius: 12px !important;
+  }
+
+  .emergency-btn i {
+    font-size: 22px !important;
+  }
+
+  /* Modallar (Modal Dialogs) */
+  .modal-box {
+    width: 95% !important;
+    max-width: 95% !important;
+    padding: 18px 14px !important;
+    border-radius: 18px !important;
+    margin: 10px auto;
+  }
+
+  .modal-head h3 {
+    font-size: 16px;
+  }
+
+  /* Jadvallar (Tables) */
+  .table-responsive {
+    border-radius: 11px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .log-table th, .log-table td {
+    padding: 9px 10px;
+    font-size: 11.5px;
+    white-space: nowrap;
+  }
+
+  /* Tugmalar (Buttons) */
+  .btn-row {
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .btn-row .btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  /* Login Card Mobile */
+  .login-card-clean {
+    width: 100%;
+    max-width: 100%;
+    margin: 10px 14px;
+    padding: 24px 16px 20px;
+    border-radius: 18px;
+  }
+
+  .login-logo-box {
+    width: 72px;
+    height: 72px;
+  }
+}

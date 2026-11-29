@@ -27,6 +27,13 @@ const activeBots = new Map();
 const deviceStatusMap = {};
 let watcherInterval = null;
 
+function getPublicSiteUrl() {
+  if (process.env.SITE_URL) return process.env.SITE_URL.replace(/\/+$/, '');
+  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
+  if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`;
+  return 'https://maktab-qongiroq1.vercel.app';
+}
+
 // Foydalanuvchi interaktiv kiritish holatlari (FSM)
 const chatStates = new Map();
 
@@ -528,7 +535,7 @@ async function buildAdminPanelCard(userId, chatId = null) {
     `• <b>Bugungi qo'ng'iroqlar:</b> ${todayBellsCount} ta belgilangan\n` +
     `• <b>Tasdiqlangan mas'ullar:</b> ${staffCount} ta xodim\n` +
     `• <b>Maxfiy PIN-kod:</b> <code>${pin}</code>\n` +
-    `• <b>Boshqaruv serveri:</b> <code>http://localhost:3000</code>\n\n` +
+    `• <b>Boshqaruv sayti:</b> <code>${getPublicSiteUrl()}</code>\n\n` +
     `<i>Quyidagi bo'limlardan birini tanlang:</i>`;
 
   return { text, replyMarkup: getAdminInlineKeyboard(user) };
@@ -1075,7 +1082,7 @@ async function handleSchoolCallback(botConfig, cb) {
     return answerCallbackQuery(
       token,
       callbackId,
-      '🌐 Web Boshqaruv Paneli:\nBrauzeringizda oching: http://localhost:3000/dashboard.html\n(yoki serverning lokal Wi-Fi IP manzili orqali)',
+      `🌐 Web Boshqaruv Paneli:\n${getPublicSiteUrl()}/dashboard.html\n(saytga istalgan telefon, planshet yoki kompyuterdan kirishingiz mumkin)`,
       true
     );
   }
