@@ -896,6 +896,25 @@ app.get('/api/device/schedule', requireDeviceKey, async (req, res) => {
   }
 });
 
+app.get('/api/device/test-ring', requireDeviceKey, async (req, res) => {
+  try {
+    const deviceUser = req.deviceUser;
+    const clientIp = (req.headers['x-forwarded-for'] ? req.headers['x-forwarded-for'].split(',')[0].trim() : req.ip) || req.socket.remoteAddress;
+    await updateUserDeviceStatus(deviceUser.id, clientIp, null);
+
+    const cmd = await popPendingCommand(deviceUser.id);
+    if (cmd) {
+      const createdAtMs = cmd.created_at ? new Date(cmd.created_at).getTime() : Date.now();
+      if (Date.now() - createdAtMs < 2 * 60 * 1000) {
+        return res.json({ ring: true, command: cmd, muted: deviceUser.bell_muted === true });
+      }
+    }
+    res.json({ ring: false, muted: deviceUser.bell_muted === true });
+  } catch (e) {
+    res.status(500).json({ error: 'Xatolik' });
+  }
+});
+
 // ---------- WEBSOCKET SERVER ----------
 const server = http.createServer(app);
 const wss = new WebSocketServer({ noServer: true });
