@@ -27,6 +27,7 @@ const { runMigrations } = require('./migrate');
 const {
   initTelegramBot,
   handleWebhookUpdate,
+  getPublicSiteUrl,
   setDeviceSocketDispatcher,
   setDeviceOnlineChecker,
   setDeviceScheduleNotifier,
@@ -671,6 +672,18 @@ app.post('/api/telegram', requireLogin, async (req, res) => {
     }
     await updateUserTelegram(targetUserId, cleanToken, cleanChatId, botPinCode, authorizedChats);
     await addAuditLog(req.session.username, 'update_telegram', `User ID: ${targetUserId} (${cleanToken ? 'Ulandi' : 'O\'chirildi'})`);
+
+    if (cleanToken && (process.env.VERCEL || process.env.NODE_ENV === 'production')) {
+      const publicUrl = getPublicSiteUrl();
+      const webhookUrl = `${publicUrl}/api/telegram/webhook/${targetUserId}`;
+      try {
+        await fetch(`https://api.telegram.org/bot${cleanToken}/setWebhook?url=${encodeURIComponent(webhookUrl)}&drop_pending_updates=false`);
+        console.log(`✅ Webhook avtomatik o'rnatildi: ${webhookUrl}`);
+      } catch (we) {
+        console.error('Webhook o\'rnatishda xato:', we.message);
+      }
+    }
+
     await initTelegramBot();
     res.json({ ok: true, botInfo });
   } catch (e) {
@@ -694,6 +707,11 @@ app.post('/api/telegram/disconnect', requireLogin, async (req, res) => {
     const targetUserId = (req.session.role === 'admin' && req.body.userId) ? parseInt(req.body.userId, 10) : req.session.userId;
     const user = await findUserById(targetUserId);
     if (!user) return res.status(404).json({ error: 'Foydalanuvchi topilmadi' });
+    if (user.telegram_bot_token) {
+      try {
+        await fetch(`https://api.telegram.org/bot${user.telegram_bot_token.trim()}/deleteWebhook`);
+      } catch (e) {}
+    }
     await updateUserTelegram(targetUserId, '', '');
     await addAuditLog(req.session.username, 'disconnect_telegram', `User ID: ${targetUserId}`);
     await initTelegramBot();
@@ -704,12 +722,11 @@ app.post('/api/telegram/disconnect', requireLogin, async (req, res) => {
 });
 
 // Telegram Webhook qabul qiluvchi endpoint (Vercel Serverless uchun)
-app.post('/api/telegram/webhook/:userId', async (req, res) => {
+app.post(['/api/telegram/webhook', '/api/telegram/webhook/:userId'], async (req, res) => {
   try {
-    const userId = parseInt(req.params.userId, 10);
-    if (!isNaN(userId)) {
-      await handleWebhookUpdate(req.body, userId);
-    }
+    const rawId = req.params && req.params.userId;
+    const userId = rawId ? parseInt(rawId, 10) : null;
+    await handleWebhookUpdate(req.body, !isNaN(userId) ? userId : null);
     res.status(200).send('OK');
   } catch (err) {
     console.error('Telegram webhook xatosi:', err.message);

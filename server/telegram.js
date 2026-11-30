@@ -1949,6 +1949,19 @@ async function initTelegramBot() {
       }
     }
 
+    // Agar Vercel muhitida bo'lsa, har bir bot uchun avtomatik Webhook ro'yxatdan o'tkaziladi
+    if (process.env.VERCEL) {
+      const publicUrl = getPublicSiteUrl();
+      for (const [userId, target] of currentTargetMap.entries()) {
+        const webhookUrl = `${publicUrl}/api/telegram/webhook/${userId}`;
+        try {
+          fetch(`https://api.telegram.org/bot${target.token}/setWebhook?url=${encodeURIComponent(webhookUrl)}&drop_pending_updates=false`)
+            .catch(e => console.error(`Webhook set error (User ${userId}):`, e.message));
+        } catch (e) {}
+      }
+      return;
+    }
+
     for (const [userId, active] of activeBots.entries()) {
       const target = currentTargetMap.get(userId);
       if (!target || target.token !== active.token) {
@@ -2036,11 +2049,21 @@ function startDeviceWatcher() {
 // ---------------------------------------------------------------------------
 // Telegram Webhook orqali xabarlarni qabul qilish (Vercel Serverless uchun)
 // ---------------------------------------------------------------------------
-async function handleWebhookUpdate(update, userId) {
+async function handleWebhookUpdate(update, userId = null) {
   if (!update) return;
   try {
-    const user = await findUserById(userId);
-    if (!user || !user.telegram_bot_token) return;
+    let user = null;
+    if (userId) {
+      user = await findUserById(userId);
+    }
+    if (!user || !user.telegram_bot_token) {
+      const allUsers = await getAllUsers();
+      user = allUsers ? allUsers.find(u => !!u.telegram_bot_token) : null;
+    }
+    if (!user || !user.telegram_bot_token) {
+      console.warn('Webhook: Telegram tokeniga ega foydalanuvchi topilmadi');
+      return;
+    }
     const botConfig = {
       userId: user.id,
       token: user.telegram_bot_token.trim(),
@@ -2061,6 +2084,7 @@ async function handleWebhookUpdate(update, userId) {
 module.exports = {
   initTelegramBot,
   handleWebhookUpdate,
+  getPublicSiteUrl,
   setDeviceSocketDispatcher,
   setDeviceOnlineChecker,
   setDeviceScheduleNotifier,
